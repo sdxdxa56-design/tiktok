@@ -18,6 +18,7 @@ export interface PendingStateEntry {
 interface SessionEntry {
   accessToken: string;
   openId?: string;
+  scope?: string;
   expiresAt: number;
 }
 
@@ -158,6 +159,7 @@ export function saveSessionToken(
   sessionId: string,
   accessToken: string,
   openId?: string,
+  scope?: string,
 ): void {
   const now = Date.now();
   for (const [key, entry] of sessions.entries()) {
@@ -171,6 +173,7 @@ export function saveSessionToken(
   sessions.set(sessionId, {
     accessToken,
     openId,
+    scope,
     expiresAt: now + SESSION_TTL_MS,
   });
 }

@@ -92,10 +92,23 @@ function getClientKeyDiagnostic(clientKey: string): {
 
 const TIKTOK_AUTHORIZE_URL = 'https://www.tiktok.com/v2/auth/authorize/';
 const TIKTOK_TOKEN_URL = 'https://open.tiktokapis.com/v2/oauth/token/';
-const TIKTOK_USER_INFO_URL =
-  'https://open.tiktokapis.com/v2/user/info/?fields=open_id,union_id,avatar_url,display_name,username,bio_description,profile_deep_link,is_verified,follower_count,following_count,likes_count,video_count';
-const TIKTOK_SCOPES =
-  readCleanEnv('TIKTOK_SCOPES') || 'user.info.basic,user.info.profile,user.info.stats';
+const TIKTOK_USER_INFO_BASE = 'https://open.tiktokapis.com/v2/user/info/';
+const TIKTOK_SCOPES = readCleanEnv('TIKTOK_SCOPES') || 'user.info.basic';
+
+function buildUserInfoUrl(grantedScope?: string): string {
+  const scopes = (grantedScope || TIKTOK_SCOPES)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const fields = ['open_id', 'union_id', 'avatar_url', 'display_name'];
+  if (scopes.includes('user.info.profile')) {
+    fields.push('username', 'bio_description', 'profile_deep_link', 'is_verified');
+  }
+  if (scopes.includes('user.info.stats')) {
+    fields.push('follower_count', 'following_count', 'likes_count', 'video_count');
+  }
+  return `${TIKTOK_USER_INFO_BASE}?fields=${fields.join(',')}`;
+}
 
 const app = express();
 app.set('trust proxy', 1);
@@ -248,12 +261,12 @@ app.get(['/auth/callback', '/auth/callback/'], async (req, res) => {
   res.clearCookie(STATE_COOKIE_NAME, STATE_COOKIE_BASE);
 
   if (error || !code) {
-    sendCallbackResult(
-      res,
-      detectedMode,
-      false,
-      errorDesc || error || 'لم يرسل تيك توك رمز التفويض'
-    );
+    let readableError = errorDesc || error || 'لم يرسل تيك توك رمز التفويض';
+    if (error === 'unauthorized_client') {
+      readableError =
+        'رفض تيك توك التفويض (unauthorized_client): تأكد من تفعيل منتج Login Kit وحفظ Redirect URI الصحيح وإضافة حسابك في Target Users (إذا كنت تستخدم Sandbox) وأن النطاقات المطلوبة مضافة لتطبيقك.';
+    }
+    sendCallbackResult(res, detectedMode, false, readableError);
     return;
   }
 
@@ -297,16 +310,23 @@ app.get(['/auth/callback', '/auth/callback/'], async (req, res) => {
     const tokenData = (await tokenResp.json()) as {
       access_token?: string;
       open_id?: string;
+      scope?: string;
       error?: string;
       error_description?: string;
     };
 
     if (!tokenResp.ok || !tokenData.access_token) {
-      throw new Error(tokenData.error_description || tokenData.error || 'Token exchange failed');
+      const errCode = tokenData.error || '';
+      if (errCode === 'unauthorized_client' || errCode === 'invalid_client') {
+        throw new Error(
+          `${errCode}: تأكد أن TIKTOK_CLIENT_KEY و TIKTOK_CLIENT_SECRET من نفس التبويب (كلاهما من Sandbox أو كلاهما من الإنتاج) وأن السر محدّث في Render.`
+        );
+      }
+      throw new Error(tokenData.error_description || errCode || 'Token exchange failed');
     }
 
     const sessionId = crypto.randomBytes(32).toString('hex');
-    saveSessionToken(sessionId, tokenData.access_token, tokenData.open_id);
+    saveSessionToken(sessionId, tokenData.access_token, tokenData.open_id, tokenData.scope);
     res.cookie(SESSION_COOKIE_NAME, sessionId, {
       ...BASE_COOKIE_OPTIONS,
       maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -341,7 +361,7 @@ app.get('/api/tiktok/profile', async (req, res) => {
   }
 
   try {
-    const apiResp = await fetch(TIKTOK_USER_INFO_URL, {
+    const apiResp = await fetch(buildUserInfoUrl(session.scope), {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${session.accessToken}`,

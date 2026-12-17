@@ -483,15 +483,14 @@ export function AccountConnectPanel({
               )}
               <div className="p-2.5 rounded bg-white border border-slate-200 space-y-1.5 text-[11px] text-slate-700 leading-relaxed">
                 <p className="font-bold text-slate-900">
-                  حل خطأ <code className="font-mono">client_key</code> على Render:
+                  حل خطأ <code className="font-mono">client_key</code> أو <code className="font-mono">unauthorized_client</code> على Render:
                 </p>
                 <p>
-                  1. في Render ← <strong>Environment</strong> تأكد من وجود المتغيرين{' '}
-                  <code dir="ltr" className="font-mono bg-slate-100 px-1 rounded">TIKTOK_CLIENT_KEY</code> و{' '}
-                  <code dir="ltr" className="font-mono bg-slate-100 px-1 rounded">TIKTOK_CLIENT_SECRET</code> (بدون مسافات أو علامات اقتباس، وليس App ID الرقمي).
+                  1. في Render ← <strong>Environment</strong> تأكد أن <code dir="ltr" className="font-mono bg-slate-100 px-1 rounded">TIKTOK_CLIENT_KEY</code> و{' '}
+                  <code dir="ltr" className="font-mono bg-slate-100 px-1 rounded">TIKTOK_CLIENT_SECRET</code> مأخوذان معاً من نفس التبويب (كلاهما من <strong>Sandbox</strong> أو كلاهما من <strong>إنتاج</strong>، بدون خلط أو مسافات).
                 </p>
                 <p>
-                  2. في بوابة مطوري تيك توك: مفتاح الإنتاج (<code dir="ltr" className="font-mono">aw...</code>) يرفض الدخول قبل المراجعة والموافقة. للتجربة الفورية، أنشئ <strong>Sandbox</strong> داخل تطبيقك، واستخدم مفتاح <strong>Sandbox Client Key</strong> (يبدأ بـ <code dir="ltr" className="font-mono">sb...</code>) وأضف حسابك في <strong>Target Users</strong>، وضع رابط العودة أدناه في <strong>Login Kit &gt; Web Redirect URI</strong>.
+                  2. في بوابة مطوري تيك توك (داخل <strong>Sandbox</strong>): فعّل منتج <strong>Login Kit</strong>، أضف حسابك في <strong>Target Users</strong>، وضع رابط العودة أدناه في <strong>Web Redirect URI</strong>. وإذا ظلت مشكلة الصلاحيات قائمة اجعل <code dir="ltr" className="font-mono bg-slate-100 px-1 rounded">TIKTOK_SCOPES=user.info.basic</code>.
                 </p>
               </div>
               <p className="text-slate-600 leading-relaxed">
