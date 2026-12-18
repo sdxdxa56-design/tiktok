@@ -51,8 +51,17 @@ function readCleanEnv(name: string): string {
   return clean;
 }
 
-function getClientKeyDiagnostic(clientKey: string): {
-  status: 'missing' | 'numeric_app_id' | 'sandbox' | 'production' | 'custom';
+function getClientKeyDiagnostic(
+  clientKey: string,
+  clientSecret = ''
+): {
+  status:
+    | 'missing'
+    | 'numeric_app_id'
+    | 'matches_secret'
+    | 'invalid_prefix'
+    | 'sandbox'
+    | 'production';
   issue: string | null;
   prefix: string | null;
 } {
@@ -63,26 +72,38 @@ function getClientKeyDiagnostic(clientKey: string): {
       prefix: null,
     };
   }
+  if (clientSecret && clientKey === clientSecret) {
+    return {
+      status: 'matches_secret',
+      issue:
+        'خطأ خلط المفاتيح: القيمة الموضوعة في TIKTOK_CLIENT_KEY مطابقة للسر (TIKTOK_CLIENT_SECRET). يجب وضع مفتاح العميل الذي يبدأ بـ aw أو sb فقط.',
+      prefix: null,
+    };
+  }
   if (/^\d+$/.test(clientKey)) {
     return {
       status: 'numeric_app_id',
       issue:
-        'القيمة المحفوظة في TIKTOK_CLIENT_KEY أرقام فقط (هذا App ID وليس Client Key الذي يبدأ عادةً بـ aw أو sb).',
-      prefix: `${clientKey.slice(0, 3)}...`,
+        'القيمة المحفوظة في TIKTOK_CLIENT_KEY أرقام فقط (هذا App ID وليس Client Key الذي يبدأ بـ aw أو sb).',
+      prefix: null,
     };
   }
   if (/\s/.test(clientKey) || clientKey.length < 10) {
     return {
-      status: 'custom',
+      status: 'invalid_prefix',
       issue: 'صيغة TIKTOK_CLIENT_KEY غير مكتملة أو تحتوي على مسافات.',
-      prefix: clientKey.length >= 4 ? `${clientKey.slice(0, 3)}...` : null,
+      prefix: null,
     };
   }
-  const status = clientKey.startsWith('sb')
-    ? 'sandbox'
-    : clientKey.startsWith('aw')
-      ? 'production'
-      : 'custom';
+  if (!clientKey.startsWith('aw') && !clientKey.startsWith('sb')) {
+    return {
+      status: 'invalid_prefix',
+      issue:
+        'القيمة المحفوظة في TIKTOK_CLIENT_KEY لا تبدأ بـ aw (إنتاج) أو sb (Sandbox). تأكد أنك لم تضع سر العميل (Client Secret) مكان مفتاح العميل.',
+      prefix: null,
+    };
+  }
+  const status = clientKey.startsWith('sb') ? 'sandbox' : 'production';
   return {
     status,
     issue: null,
@@ -153,7 +174,7 @@ app.get(
 app.get('/api/auth/config', (req, res) => {
   const clientKey = readCleanEnv('TIKTOK_CLIENT_KEY');
   const clientSecret = readCleanEnv('TIKTOK_CLIENT_SECRET');
-  const diag = getClientKeyDiagnostic(clientKey);
+  const diag = getClientKeyDiagnostic(clientKey, clientSecret);
   const appUrl = getRequestBaseUrl(req);
   res.json({
     configured: Boolean(clientKey && clientSecret && !diag.issue),
@@ -166,13 +187,15 @@ app.get('/api/auth/config', (req, res) => {
     termsUrl: `${appUrl}/terms`,
     privacyUrl: `${appUrl}/privacy`,
     redirectUri: getRedirectUri('/auth/callback', req),
+    renderRedirectUri: 'https://tiktok-cczv.onrender.com/auth/callback',
     isPrivateDevHost: new URL(appUrl).hostname.startsWith('ais-dev-'),
   });
 });
 
 app.get('/api/auth/url', (req, res) => {
   const clientKey = readCleanEnv('TIKTOK_CLIENT_KEY');
-  const diag = getClientKeyDiagnostic(clientKey);
+  const clientSecret = readCleanEnv('TIKTOK_CLIENT_SECRET');
+  const diag = getClientKeyDiagnostic(clientKey, clientSecret);
   if (diag.issue) {
     res.status(500).json({
       error: diag.issue,
@@ -199,7 +222,8 @@ app.get('/api/auth/url', (req, res) => {
 
 app.get('/api/auth/login', (req, res) => {
   const clientKey = readCleanEnv('TIKTOK_CLIENT_KEY');
-  const diag = getClientKeyDiagnostic(clientKey);
+  const clientSecret = readCleanEnv('TIKTOK_CLIENT_SECRET');
+  const diag = getClientKeyDiagnostic(clientKey, clientSecret);
   if (diag.issue) {
     res.redirect(
       `/?tiktok_auth=error&auth_msg=${encodeURIComponent(diag.issue)}`

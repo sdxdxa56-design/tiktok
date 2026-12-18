@@ -26,7 +26,13 @@ import {
 
 interface AuthDiagMeta {
   clientSecretConfigured: boolean;
-  clientKeyStatus: 'missing' | 'numeric_app_id' | 'sandbox' | 'production' | 'custom';
+  clientKeyStatus:
+    | 'missing'
+    | 'numeric_app_id'
+    | 'matches_secret'
+    | 'invalid_prefix'
+    | 'sandbox'
+    | 'production';
   clientKeyPrefix: string | null;
   clientKeyIssue: string | null;
 }
@@ -234,10 +240,11 @@ export function AccountConnectPanel({
   };
 
   const portalUrls = [
-    { key: 'web', label: 'عنوان URL للويب/سطح المكتب', value: originUrl || '/' },
+    { key: 'render-callback', label: 'رابط العودة المعتمد على Render (Redirect URI)', value: 'https://tiktok-cczv.onrender.com/auth/callback' },
+    { key: 'web', label: 'عنوان URL للويب/سطح المكتب (الحالي)', value: originUrl || '/' },
     { key: 'terms', label: 'رابط شروط الخدمة', value: `${originUrl}/terms` },
     { key: 'privacy', label: 'رابط سياسة الخصوصية', value: `${originUrl}/privacy` },
-    { key: 'callback', label: 'رابط العودة (Redirect URI)', value: `${originUrl}/auth/callback` },
+    { key: 'callback', label: 'رابط العودة للنطاق الحالي (Redirect URI)', value: `${originUrl}/auth/callback` },
   ];
 
   const handleCopyField = async (key: string, value: string) => {
@@ -450,9 +457,13 @@ export function AccountConnectPanel({
                   }`}
                 >
                   {authDiag.clientKeyIssue
-                    ? authDiag.clientKeyStatus === 'numeric_app_id'
-                      ? `App ID (${authDiag.clientKeyPrefix || 'رقم'})`
-                      : 'غير مضبوط'
+                    ? authDiag.clientKeyStatus === 'matches_secret'
+                      ? 'خطأ: يطابق السر'
+                      : authDiag.clientKeyStatus === 'numeric_app_id'
+                        ? 'خطأ: App ID رقمي'
+                        : authDiag.clientKeyStatus === 'invalid_prefix'
+                          ? 'خطأ: لا يبدأ بـ aw أو sb'
+                          : 'غير مضبوط'
                     : `${authDiag.clientKeyPrefix || 'OK'} (${authDiag.clientKeyStatus === 'sandbox' ? 'Sandbox' : 'Production'})`}
                 </span>
               </div>

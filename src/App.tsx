@@ -86,7 +86,13 @@ export default function App() {
   const [oauthConfigured, setOauthConfigured] = useState(false);
   const [authDiag, setAuthDiag] = useState<{
     clientSecretConfigured: boolean;
-    clientKeyStatus: 'missing' | 'numeric_app_id' | 'sandbox' | 'production' | 'custom';
+    clientKeyStatus:
+      | 'missing'
+      | 'numeric_app_id'
+      | 'matches_secret'
+      | 'invalid_prefix'
+      | 'sandbox'
+      | 'production';
     clientKeyPrefix: string | null;
     clientKeyIssue: string | null;
   }>({
@@ -171,7 +177,13 @@ export default function App() {
           const cfg = (await configRes.json()) as {
             configured: boolean;
             clientSecretConfigured?: boolean;
-            clientKeyStatus?: 'missing' | 'numeric_app_id' | 'sandbox' | 'production' | 'custom';
+            clientKeyStatus?:
+              | 'missing'
+              | 'numeric_app_id'
+              | 'matches_secret'
+              | 'invalid_prefix'
+              | 'sandbox'
+              | 'production';
             clientKeyPrefix?: string | null;
             clientKeyIssue?: string | null;
             siteVerificationConfigured?: boolean;
