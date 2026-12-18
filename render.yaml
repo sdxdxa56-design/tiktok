@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: tikflow
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: NODE_ENV=production npm start
+    healthCheckPath: /api/auth/config
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: NODE_ENV
+        value: production
+      - key: APP_URL
+        value: https://tiktok-cczv.onrender.com
+      - key: TIKTOK_CLIENT_KEY
+        sync: false
+      - key: TIKTOK_CLIENT_SECRET
+        sync: false
+      - key: TIKTOK_SCOPES
+        value: user.info.basic
+      - key: TIKTOK_SITE_VERIFICATION
+        value: tiktok-developers-site-verification=XobOGRRy77soyTykLE1CqhFnCbrUcLsX
+      - key: ADMIN_PASSCODE
+        sync: false
+      - key: GITHUB_REPO
+        value: https://github.com/sdxdxa56-design/tiktok.git
+      - key: GITHUB_BRANCH
+        value: main

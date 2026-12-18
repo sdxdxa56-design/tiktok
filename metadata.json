@@ -1,0 +1,6 @@
+{
+  "name": "تيك فلو — إدارة وأتمتة حساب تيك توك",
+  "description": "منصة متكاملة لإدارة حساب تيك توك عبر الربط الرسمي (TikTok Login Kit)، تحليل قوائم من تتابعهم ومن لا يتابعونك، وإدارة حملات الرسائل المنظمة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
